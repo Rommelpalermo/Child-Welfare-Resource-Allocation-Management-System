@@ -25,8 +25,8 @@ create table users (
 
 -- Default accounts (password for both: "password")
 insert into users (full_name, username, password, role) values
-('System Administrator', 'admin', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'admin'),
-('Staff User',           'staff', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'staff');
+('Nicole Arquiza', 'admin', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'admin'),
+('Alexa Templo',  'staff', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'staff');
 
 create table children (
   id               bigint generated always as identity primary key,
