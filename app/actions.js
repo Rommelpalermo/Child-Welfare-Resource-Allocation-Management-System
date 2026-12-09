@@ -80,6 +80,7 @@ export async function saveEntity(slug, id, prev, formData) {
   if (slug === 'accounts') {
     const password = String(formData.get('password') || '');
     const confirm = String(formData.get('confirm') || '');
+    if (!creating && String(id) === String(user.id) && data.status === 'inactive') errors.push('You cannot deactivate your own account.');
     if (creating && !password) errors.push('Password is required.');
     if (password && password.length < 6) errors.push('Password must be at least 6 characters.');
     if (password && password !== confirm) errors.push('Passwords do not match.');
@@ -111,7 +112,8 @@ export async function saveEntity(slug, id, prev, formData) {
   }
 
   const label = data.donor_name || data.full_name || data.org_name || data.item_name || data.first_name || `#${saved.id}`;
-  await logActivity(user, `${creating ? 'Added' : 'Updated'} ${entity.singular}: ${label}`, entity.title);
+  const recordId = ['donations', 'donation-monitoring'].includes(slug) ? ` (ID ${saved.id})` : '';
+  await logActivity(user, `${creating ? 'Added' : 'Updated'} ${entity.singular}: ${label}${recordId}`, entity.title);
   redirect(flash(base, `${entity.singular} ${creating ? 'added' : 'updated'} successfully.`));
 }
 
@@ -141,9 +143,7 @@ export async function deleteEntity(slug, id) {
   const entity = getEntity(slug);
   if (!entity) redirect('/');
   const base = `/admin/${slug}`;
-  if (slug === 'accounts' && Number(id) === Number(user.id)) {
-    redirect(flash(base, 'You cannot delete your own account.', 'warning'));
-  }
+  if (slug === 'accounts') redirect(flash(base, 'Accounts cannot be deleted. Set the account to inactive to preserve its history.', 'warning'));
   const { error } = await db().from(entity.table).delete().eq('id', id);
   if (error) redirect(flash(base, dbError(error), 'danger'));
   await logActivity(user, `Deleted ${entity.singular} ID ${id}`, entity.title);

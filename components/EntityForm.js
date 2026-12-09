@@ -32,6 +32,7 @@ export default function EntityForm({ fields, action, cancelHref, submitLabel, ex
               ) : (
                 <input {...common} type={f.type || 'text'} step={f.step} min={f.min} autoComplete={f.type === 'password' ? 'new-password' : undefined} />
               )}
+              {f.hint && <div className="form-text">{f.hint}</div>}
               {f.name === 'password' && extra?.passwordHint && <div className="form-text">{extra.passwordHint}</div>}
             </div>
           );

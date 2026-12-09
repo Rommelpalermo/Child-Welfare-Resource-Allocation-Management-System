@@ -32,6 +32,11 @@ export default async function EntityList({ params, searchParams }) {
         crumbs={[{ label: 'Dashboard', href: '/admin/dashboard' }, { label: entity.title }]}
         right={<Link href={`${base}/new`} className="btn btn-success"><i className="bi bi-plus-lg me-1"></i>Add {entity.singular}</Link>}
       />
+      {slug === 'accounts' && (
+        <div className="alert alert-info">
+          Create a separate account for each person. To preserve transaction history, set unused accounts to inactive instead of deleting or reusing them.
+        </div>
+      )}
       {archivable && <ArchiveToggle base={base} archived={archived} />}
       <div className="card">
         <div className="card-body">
@@ -60,7 +65,7 @@ export default async function EntityList({ params, searchParams }) {
                         {archivable && <ArchiveButton action={setArchived.bind(null, slug, row.id, true)} />}
                       </>
                     )}
-                    <ConfirmDelete action={deleteEntity.bind(null, slug, row.id)} />
+                    {slug !== 'accounts' && <ConfirmDelete action={deleteEntity.bind(null, slug, row.id)} />}
                   </td>
                 </tr>
               ))}
