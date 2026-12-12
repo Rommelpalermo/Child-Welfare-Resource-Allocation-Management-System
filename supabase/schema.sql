@@ -16,17 +16,23 @@ create table users (
   username    varchar(80)  not null unique,
   password    varchar(255) not null,
   role        text not null default 'staff' check (role in ('admin','staff')),
-  email       varchar(150),
+  email       varchar(150) check (
+    email is null or (email = lower(btrim(email)) and email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')
+  ),
   contact     varchar(30),
   status      text not null default 'active' check (status in ('active','inactive')),
   created_at  timestamptz default now(),
-  updated_at  timestamptz default now()
+  updated_at  timestamptz default now(),
+  constraint users_active_email_check check (status <> 'active' or email is not null)
 );
 
--- Default accounts (password for both: "password")
-insert into users (full_name, username, password, role) values
-('Nicole Arquiza', 'admin', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'admin'),
-('Alexa Templo',  'staff', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'staff');
+create unique index users_email_unique on users (email) where email is not null;
+
+-- Inactive until an administrator assigns individual email addresses. Change the
+-- initial passwords (both "password") before exposing the app publicly.
+insert into users (full_name, username, password, role, status) values
+('Nicole Arquiza', 'admin', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'admin', 'inactive'),
+('Alexa Templo',  'staff', '$2y$10$/Aio6d/LJCahNwf.4MeYYO60qfOx/FKXOLCPSpJW.ZA0Kqf3aWk2C', 'staff', 'inactive');
 
 create table children (
   id               bigint generated always as identity primary key,

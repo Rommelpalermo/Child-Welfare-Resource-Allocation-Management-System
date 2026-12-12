@@ -1,28 +1,32 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/supabase';
 import { createSession, destroySession, getSession, logActivity, requireRole } from '@/lib/session';
 import { getEntity } from '@/lib/entities';
+import { isValidEmail, normalizeEmail } from '@/lib/email';
 
 const flash = (path, msg, type = 'success') => `${path}?type=${type}&msg=${encodeURIComponent(msg)}`;
 
 export async function login(prev, formData) {
-  const username = String(formData.get('username') || '').trim();
+  const email = normalizeEmail(formData.get('email'));
   const password = String(formData.get('password') || '');
-  if (!username || !password) return { error: 'Please enter both username and password.', username };
+  if (!email || !password) return { error: 'Please enter both email address and password.', email };
+  if (!isValidEmail(email)) return { error: 'Please enter a valid email address.', email };
 
-  const { data: user } = await db()
+  const { data: user, error } = await db()
     .from('users')
     .select('id, full_name, username, password, role, status')
-    .eq('username', username)
+    .eq('email', email)
     .maybeSingle();
+  if (error) throw new Error(`Failed to look up login account: ${error.message}`);
 
   const ok = user && user.status === 'active' && (await bcrypt.compare(password, user.password));
   if (!ok) {
-    await logActivity(null, `Failed login attempt for username "${username.slice(0, 50)}"`, 'Auth');
-    return { error: 'Invalid credentials or account is inactive.', username };
+    await logActivity(null, 'Failed login attempt', 'Auth');
+    return { error: 'Invalid credentials or account is inactive.', email };
   }
 
   await createSession(user);
@@ -80,15 +84,15 @@ export async function saveEntity(slug, id, prev, formData) {
   if (slug === 'accounts') {
     const password = String(formData.get('password') || '');
     const confirm = String(formData.get('confirm') || '');
+    data.email = normalizeEmail(data.email);
+    values.email = data.email;
+    if (data.email && !isValidEmail(data.email)) errors.push('Please enter a valid email address (maximum 150 characters).');
+    if (creating) data.username = `user-${randomUUID()}`;
     if (!creating && String(id) === String(user.id) && data.status === 'inactive') errors.push('You cannot deactivate your own account.');
     if (creating && !password) errors.push('Password is required.');
     if (password && password.length < 6) errors.push('Password must be at least 6 characters.');
     if (password && password !== confirm) errors.push('Passwords do not match.');
     if (!['admin', 'staff'].includes(data.role)) data.role = 'staff';
-    if (creating && data.username) {
-      const { data: dup } = await db().from('users').select('id').eq('username', data.username).maybeSingle();
-      if (dup) errors.push('Username already exists.');
-    }
     if (!errors.length && password) data.password = await bcrypt.hash(password, 10);
   }
 

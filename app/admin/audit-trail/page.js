@@ -20,7 +20,7 @@ export default async function AuditTrail({ searchParams }) {
 
   let query = db()
     .from('activity_logs')
-    .select('id, action, module, ip_address, logged_at, user_id, user:users(full_name, username)')
+    .select('id, action, module, ip_address, logged_at, user_id, user:users(full_name, email)')
     .order('logged_at', { ascending: false })
     .limit(LIMIT);
   // Manila is UTC+8; interpret the chosen days in that zone.
@@ -32,7 +32,7 @@ export default async function AuditTrail({ searchParams }) {
 
   const [logs, users, modules] = await Promise.all([
     must(query),
-    must(db().from('users').select('id, full_name, username').order('full_name')),
+    must(db().from('users').select('id, full_name, email').order('full_name')),
     must(db().from('activity_logs').select('module').not('module', 'is', null).limit(1000)),
   ]);
   const moduleList = [...new Set(modules.map((m) => m.module))].sort();
@@ -54,7 +54,7 @@ export default async function AuditTrail({ searchParams }) {
           <div className="col-md-2"><label className="form-label fw-semibold">User</label>
             <select name="user" className="form-select" defaultValue={userId}>
               <option value="">All users</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name} ({u.username})</option>)}
+              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name} ({u.email || 'no email'}, ID {u.id})</option>)}
             </select></div>
           <div className="col-md-2"><label className="form-label fw-semibold">Module</label>
             <select name="module" className="form-select" defaultValue={module}>
@@ -86,7 +86,7 @@ export default async function AuditTrail({ searchParams }) {
               {logs.map((l) => (
                 <tr key={l.id}>
                   <td className="text-nowrap">{fmtDate(l.logged_at, true)}</td>
-                  <td>{l.user ? <>{l.user.full_name} <span className="text-muted small">({l.user.username})</span></> : <span className="text-muted">System / unknown</span>}</td>
+                  <td>{l.user ? <>{l.user.full_name} <span className="text-muted small">({l.user.email || 'no email'}, ID {l.user_id})</span></> : <span className="text-muted">System / unknown</span>}</td>
                   <td><span className="badge bg-secondary">{l.module || '—'}</span></td>
                   <td>{l.action}</td>
                   <td className="text-muted small">{l.ip_address || '—'}</td>

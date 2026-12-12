@@ -16,17 +16,17 @@ export default function LoginForm({ unauthorized }) {
       )}
       {unauthorized && <div className="alert alert-warning">You are not authorized to access that page.</div>}
       <div className="mb-3">
-        <label className="form-label fw-semibold">Username</label>
+        <label htmlFor="email" className="form-label fw-semibold">Email address</label>
         <div className="input-group">
           <span className="input-group-text"><i className="bi bi-person"></i></span>
-          <input name="username" className="form-control" placeholder="Enter username" defaultValue={state?.username || ''} required autoFocus />
+          <input id="email" name="email" type="email" autoComplete="username" className="form-control" placeholder="Enter email address" defaultValue={state?.email || ''} required autoFocus />
         </div>
       </div>
       <div className="mb-4">
-        <label className="form-label fw-semibold">Password</label>
+        <label htmlFor="password" className="form-label fw-semibold">Password</label>
         <div className="input-group">
           <span className="input-group-text"><i className="bi bi-lock"></i></span>
-          <input name="password" type={show ? 'text' : 'password'} className="form-control" placeholder="Enter password" required />
+          <input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" className="form-control" placeholder="Enter password" required />
           <button className="btn btn-outline-secondary" type="button" onClick={() => setShow(!show)}>
             <i className={`bi bi-eye${show ? '-slash' : ''}`}></i>
           </button>
